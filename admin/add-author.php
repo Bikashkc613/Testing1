@@ -8,6 +8,7 @@ header('location:index.php');
 }
 else{ 
 
+    
 if(isset($_POST['create']))
 {
 $author=$_POST['author'];
