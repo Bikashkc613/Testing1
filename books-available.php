@@ -10,33 +10,36 @@ if(strlen($_SESSION['login'])==0){
 
 $sid = $_SESSION['stdid'];
 
+// snippet to place near top of books-available.php after session and includes
 if(isset($_GET['reserve'])){
     $bookid = intval($_GET['reserve']);
+    $sid = intval($_SESSION['stdid']); // ensure session stdid present
 
-    // FIX: Correct reservation table name
-    $check = $dbh->prepare("SELECT * FROM tblreservation 
-                            WHERE BookID=:bookid 
-                            AND StudentID=:sid 
-                            AND (status='Pending' OR status='Accepted')");
+    // Check if already reserved or accepted
+    $check = $dbh->prepare("SELECT * FROM tblreservation WHERE BookID=:bookid AND StudentID=:sid AND (Status='Pending' OR Status='Accepted')");
     $check->bindParam(':bookid',$bookid,PDO::PARAM_INT);
     $check->bindParam(':sid',$sid,PDO::PARAM_INT);
     $check->execute();
 
     if($check->rowCount() > 0){
-        $_SESSION['msg'] = "⚠️ You already reserved or accepted this book.";
+        $_SESSION['msg'] = "You already reserved or your reservation is accepted for this book.";
     } else {
-        $sql = $dbh->prepare("INSERT INTO tblreservation(StudentID,BookID,status)
-                              VALUES(:sid,:bookid,'Pending')");
-        $sql->bindParam(':sid',$sid,PDO::PARAM_INT);
-        $sql->bindParam(':bookid',$bookid,PDO::PARAM_INT);
-        $sql->execute();
-
-        $_SESSION['msg'] = "✅ Book Reserved Successfully!";
+        $ins = $dbh->prepare("INSERT INTO tblreservation (BookID, StudentID, Status) VALUES (:bookid, :sid, 'Pending')");
+        $ins->bindParam(':bookid', $bookid, PDO::PARAM_INT);
+        $ins->bindParam(':sid', $sid, PDO::PARAM_INT);
+        if($ins->execute()){
+            $_SESSION['msg'] = "Book reserved successfully. Waiting for admin approval.";
+        } else {
+            $_SESSION['msg'] = "Could not reserve book. Try again.";
+        }
     }
-
-    header("location: books-available.php");
+    header("Location: books-available.php");
     exit();
 }
+
+
+
+
 ?>
 
 <!DOCTYPE html>
